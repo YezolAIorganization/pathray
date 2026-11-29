@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Hero } from './Hero';
 import { HowItWorks } from './HowItWorks';
 import { SampleReport } from './SampleReport';
 import { FundingFirst } from './FundingFirst';
@@ -68,10 +69,11 @@ export function LandingPage() {
       <Header />
 
       <main id="main" className="relative z-[1]">
+        <Hero />
         <HowItWorks />
-                <SampleReport />
+        <SampleReport />
         <FundingFirst />
-                <Services />
+        <Services />
         <Trust />
         <Faq />
         <FinalCta />
