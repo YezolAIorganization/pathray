@@ -13,7 +13,14 @@ const PAYMENT_PROOF_ENABLED = true;
 type Journey = { id: string; status: string; funding_tier: string | null; market_id: string };
 type Order = { id: string; reference: string; amount: number; currency: string; is_paid: boolean };
 type Price = { price: number; currency: string };
-type HomeData = { journey: Journey | null; order: Order | null; price: Price | null };
+// CHANGE 4a: the student's own payment status and, if rejected, the reason.
+type PaymentInfo = { status: string | null; reason: string | null };
+type HomeData = {
+  journey: Journey | null;
+  order: Order | null;
+  price: Price | null;
+  payment: PaymentInfo | null;
+};
 
 const STATUS_LABEL: Record<string, string> = {
   quick_check: 'Quick Check done',
@@ -58,7 +65,7 @@ async function loadHome(userId: string): Promise<HomeData> {
   if (error) throw error;
 
   const journey = (journeys as Journey[] | null)?.[0] ?? null;
-  if (!journey) return { journey: null, order: null, price: null };
+  if (!journey) return { journey: null, order: null, price: null, payment: null };
 
   const { data: orders } = await supabase
     .from('orders')
@@ -67,6 +74,15 @@ async function loadHome(userId: string): Promise<HomeData> {
     .order('created_at', { ascending: false })
     .limit(1);
   const order = (orders as Order[] | null)?.[0] ?? null;
+
+  // CHANGE 4b: ask the server for the student's own payment status (and reject reason).
+  let payment: PaymentInfo | null = null;
+  if (order && !order.is_paid) {
+    const { data: paymentData } = await supabase.rpc('get_my_payment_status', {
+      p_order_id: order.id,
+    });
+    payment = (paymentData as PaymentInfo | null) ?? null;
+  }
 
   let price: Price | null = null;
   const { data: services } = await supabase.from('services').select('id').eq('slug', 'report').limit(1);
@@ -81,7 +97,7 @@ async function loadHome(userId: string): Promise<HomeData> {
     price = (prices as Price[] | null)?.[0] ?? null;
   }
 
-  return { journey, order, price };
+  return { journey, order, price, payment };
 }
 
 function friendlyProofError(message: string) {
@@ -270,6 +286,7 @@ export function HomePage() {
   const journey = data?.journey ?? null;
   const order = data?.order ?? null;
   const price = data?.price ?? null;
+  const payment = data?.payment ?? null;
   const tier = journey?.funding_tier?.replace('tier_', '').toUpperCase() ?? null;
 
   return (
@@ -402,6 +419,22 @@ export function HomePage() {
 
                 {!order.is_paid && journey.status === 'awaiting_payment' && (
                   <>
+                    {/* CHANGE 4c: tell the student why their last proof was rejected. */}
+                    {payment?.status === 'rejected' && (
+                      <div
+                        role="status"
+                        className="mt-5 rounded-control border border-white/25 bg-white/10 p-4 text-white"
+                      >
+                        <p className="font-medium">We could not accept your last payment proof.</p>
+                        {payment.reason && (
+                          <p className="mt-2 text-white/85">Reason: {payment.reason}</p>
+                        )}
+                        <p className="mt-2 text-white/85">
+                          Please check it and send a new proof below. If you need help, use the
+                          chat button.
+                        </p>
+                      </div>
+                    )}
                     <p className="mt-5 rounded-control border border-white/12 bg-white/5 p-4 text-white/80">
                       Payment details are coming soon. When they are ready, you will see where to
                       send your payment here. Keep your reference, you will need it.
