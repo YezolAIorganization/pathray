@@ -340,6 +340,13 @@ export function AdminPage() {
                         <div>
                           <strong className="text-white">Payment status:</strong> {proof.status}
                         </div>
+                        {/* CHANGE 5a: show the rejection reason the student also sees. */}
+                        {proof.status === 'rejected' && proof.reject_reason && (
+                          <div>
+                            <strong className="text-white">Rejection reason:</strong>{' '}
+                            {proof.reject_reason}
+                          </div>
+                        )}
                         <div>
                           <strong className="text-white">Submitted:</strong>{' '}
                           {new Date(proof.created_at).toLocaleString()}
@@ -358,7 +365,8 @@ export function AdminPage() {
                     </div>
                   )}
 
-                  {!order.is_paid && (
+                  {/* CHANGE 5b: only show the buttons while a proof is waiting for review. */}
+                  {!order.is_paid && proof?.status === 'pending_review' && (
                     <div className="mt-4 flex gap-3">
                       <button
                         type="button"
